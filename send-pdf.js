@@ -1,9 +1,11 @@
-/* "Enviar por WhatsApp": a small window to send an invoice or hours PDF.
-   - Each contact opens that person's WhatsApp chat with the message written and a
-     30-day link to see and download the PDF (WhatsApp links cannot carry a file).
-   - "Enviar el archivo PDF" attaches the real file through the phone's share menu
-     (WhatsApp, correo, etc.); where that does not exist it downloads the PDF.
-   - "Por correo" opens the mail app with the same message and link. */
+/* "Enviar por WhatsApp": sends the invoice or hours PDF FILE (never a link).
+   A web page cannot drop a file straight into one person's WhatsApp chat, so:
+   - Phones (and computers with a share menu): the share menu opens with the PDF
+     attached; pick WhatsApp and then the person.
+   - Computers without a share menu: that person's WhatsApp chat opens and the PDF is
+     downloaded, ready to drag into the chat.
+   The PDF is loaded when the window opens, so the tap goes straight to the share menu
+   (browsers only allow it right after a tap). */
 window.SendPdf = (function () {
   "use strict";
   const CONTACTS = [
@@ -28,7 +30,7 @@ window.SendPdf = (function () {
   }
   function fileNameOf(kind, record) {
     const name = record.pdfName || (kind === "invoice" ? window.InvoiceCore?.fileName?.(record) : "") || `${describe(kind, record).title}.pdf`;
-    return /\.pdf$/i.test(name) ? name : `${name}.pdf`;
+    return (/\.pdf$/i.test(name) ? name : `${name}.pdf`).replace(/[\\/:*?"<>|]+/g, "-");
   }
   function loader(kind, record) {
     const Cloud = window.CloudDB;
@@ -36,11 +38,13 @@ window.SendPdf = (function () {
     if (kind === "job") return () => (window.JobApp?.rebuildPdf ? window.JobApp.rebuildPdf({ ...record }) : Cloud.ensureJobPdf(record));
     return () => Cloud.ensureHoursPdf(record);
   }
-  function message(first, link) {
+  function caption(first) {
     const { title, meta } = describe(ctx.kind, ctx.record);
-    const hi = first ? `Hola ${first}, te envío ` : "Te envío ";
-    return `${hi}${title}${meta ? ` (${meta})` : ""}.` + (link ? `\nVer y descargar el PDF: ${link}` : "");
+    return `${first ? `Hola ${first}, te envío ` : "Te envío "}${title}${meta ? ` (${meta})` : ""}.`;
   }
+  const canShareFiles = () => {
+    try { return Boolean(navigator.canShare?.({ files: [new File(["%PDF"], "a.pdf", { type: "application/pdf" })] })); } catch (_) { return false; }
+  };
 
   function mount() {
     if (box) return;
@@ -48,86 +52,90 @@ window.SendPdf = (function () {
     box.className = "sp-dialog";
     box.innerHTML = `<div class="sp-card">
       <div class="sp-head"><span class="sp-ico">${WA}</span><div><h2>Enviar PDF</h2><p class="sp-what"></p></div><button type="button" class="sp-x" data-sp="close" aria-label="Cerrar">×</button></div>
-      <p class="sp-label">Mandar por WhatsApp a</p>
+      <div class="sp-filecard"><span class="sp-pdf">PDF</span><span><strong class="sp-fname"></strong><small class="sp-fsize"></small></span></div>
+      <p class="sp-label">Mandar el archivo por WhatsApp a</p>
       <div class="sp-people"></div>
       <p class="sp-status" role="status"></p>
       <div class="sp-more">
-        <button type="button" class="sp-btn sp-file" data-sp="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5 12.6 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15.2 7"/></svg><span><strong>Enviar el archivo PDF</strong><small class="sp-file-sub">Lo adjunta: eliges WhatsApp, correo u otra app</small></span></button>
-        <a class="sp-btn sp-mail" data-sp="mail" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span><strong>Por correo</strong><small>Con el link para ver y descargar</small></span></a>
+        <button type="button" class="sp-btn" data-sp="other"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5 12.6 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15.2 7"/></svg><span><strong>Otra persona o correo</strong><small class="sp-other-sub"></small></span></button>
       </div>
     </div>`;
     document.body.append(box);
     box.addEventListener("click", e => {
       if (e.target === box) return box.close();
-      const a = e.target.closest("[data-sp]")?.dataset.sp;
+      const btn = e.target.closest("[data-sp]");
+      const a = btn?.dataset.sp;
       if (a === "close") box.close();
-      if (a === "file") sendFile();
-      if ((a === "wa" || a === "mail") && !ctx?.ready) { e.preventDefault(); toast("Un momento, preparando el link…"); }
-      if (a === "wa" || a === "mail") setTimeout(() => box.close(), 300);
+      if (a === "wa") send(CONTACTS[Number(btn.dataset.i)]);
+      if (a === "other") send(null);
     });
-  }
-  function paintLinks() {
-    const link = ctx.link;
-    box.querySelectorAll("[data-sp=wa]").forEach(a => {
-      const p = CONTACTS[Number(a.dataset.i)];
-      a.href = `https://wa.me/${digits(p.phone)}?text=${encodeURIComponent(message(p.name.split(" ")[0], link))}`;
-    });
-    const { title } = describe(ctx.kind, ctx.record);
-    box.querySelector(".sp-mail").href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message("", link))}`;
   }
 
   async function open(kind, record, blob) {
     if (!record) return toast("No se encontró el registro.");
     mount();
-    ctx = { kind, record, blob: blob || null, link: "", ready: false };
+    ctx = { kind, record, blob: blob || null };
+    const mine = ctx, share = canShareFiles();
     const { title, meta } = describe(kind, record);
     box.querySelector(".sp-what").textContent = [title, meta].filter(Boolean).join(" · ");
-    box.querySelector(".sp-people").innerHTML = CONTACTS.map((p, i) => `<a class="sp-person" data-sp="wa" data-i="${i}" href="#" target="_blank" rel="noopener">
-        <b>${esc(p.name.split(" ").map(w => w[0]).join("").slice(0, 2))}</b><span><strong>${esc(p.name)}</strong><small>${esc(p.phone)}</small></span><i>${WA} Enviar</i></a>`).join("");
-    const canFiles = Boolean(navigator.canShare?.({ files: [new File([""], "a.pdf", { type: "application/pdf" })] }));
-    box.querySelector(".sp-file-sub").textContent = canFiles ? "Lo adjunta: eliges WhatsApp, correo u otra app" : "En esta computadora se descarga para que lo adjuntes";
+    box.querySelector(".sp-fname").textContent = fileNameOf(kind, record);
+    box.querySelector(".sp-people").innerHTML = CONTACTS.map((p, i) => `<button type="button" class="sp-person" data-sp="wa" data-i="${i}">
+        <b>${esc(p.name.split(" ").map(w => w[0]).join("").slice(0, 2))}</b><span><strong>${esc(p.name)}</strong><small>${esc(p.phone)}</small></span><i>${WA} Enviar PDF</i></button>`).join("");
+    box.querySelector(".sp-other-sub").textContent = share ? "Eliges la app y a quién se lo mandas" : "Descarga el PDF para adjuntarlo";
     const status = box.querySelector(".sp-status");
-    status.textContent = "Preparando el link del PDF…";
     status.classList.remove("is-warn");
-    box.classList.add("is-wait");
-    paintLinks();
+    status.textContent = share
+      ? "Se abre el menú de compartir con el PDF adjunto: elige WhatsApp y luego el contacto."
+      : "Se abre el chat en WhatsApp y se descarga el PDF: arrástralo o adjúntalo en el chat.";
     if (!box.open) box.showModal();
-    const mine = ctx;
+    box.classList.toggle("is-wait", !mine.blob);
+    box.querySelector(".sp-fsize").textContent = mine.blob ? sizeOf(mine.blob) : "Preparando el PDF…";
+    if (mine.blob) return;
     try {
-      if (!window.ShareLink) throw new Error("");
-      mine.link = await window.ShareLink.link(kind, record);
+      const got = await loader(kind, record)();
       if (ctx !== mine) return;
-      status.textContent = "El link sirve 30 días para ver y descargar el PDF.";
+      if (!got) throw new Error("Este registro no tiene PDF.");
+      mine.blob = got;
+      box.querySelector(".sp-fsize").textContent = sizeOf(got);
     } catch (error) {
       if (ctx !== mine) return;
-      status.textContent = (error.message || "No se pudo crear el link.") + " Puedes usar “Enviar el archivo PDF”.";
+      box.querySelector(".sp-fsize").textContent = "No disponible";
+      status.textContent = error.message || "No se pudo preparar el PDF.";
       status.classList.add("is-warn");
     }
-    mine.ready = true;
     box.classList.remove("is-wait");
-    paintLinks();
+  }
+  function sizeOf(blob) {
+    const kb = blob.size / 1024;
+    return kb > 1024 ? `${(kb / 1024).toFixed(1)} MB · listo para enviar` : `${Math.max(1, Math.round(kb))} KB · listo para enviar`;
   }
 
-  async function sendFile() {
+  async function send(person) {
     const mine = ctx;
-    try {
-      toast("Preparando el PDF…");
-      const blob = mine.blob || await loader(mine.kind, mine.record)();
-      if (!blob) throw new Error("Este registro no tiene PDF.");
-      mine.blob = blob;
-      const name = fileNameOf(mine.kind, mine.record);
-      const file = new File([blob], name, { type: "application/pdf" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: describe(mine.kind, mine.record).title, text: message("", "") }); box.close(); }
-        catch (error) { if (error?.name !== "AbortError") throw error; }
-        return;
+    if (!mine?.blob) return toast("Un momento, preparando el PDF…");
+    const name = fileNameOf(mine.kind, mine.record);
+    const file = new File([mine.blob], name, { type: "application/pdf" });
+    const text = caption(person ? person.name.split(" ")[0] : "");
+    if (canShareFiles() && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name, text });
+        box.close();
+        toast("PDF enviado.");
+      } catch (error) {
+        if (error?.name !== "AbortError") { toast("No se pudo abrir el menú de compartir. Se descargó el PDF."); download(mine.blob, name); }
       }
-      if (window.TrentonControl?.download) await window.TrentonControl.download(blob, name);
-      else { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name }); a.click(); }
-      toast("PDF descargado. Adjúntalo en WhatsApp o en el correo.");
-    } catch (error) {
-      toast(error.message || "No se pudo preparar el PDF.");
+      return;
     }
+    // No share menu: open the chat first (still inside the tap) and download the file.
+    if (person) window.open(`https://wa.me/${digits(person.phone)}?text=${encodeURIComponent(text + " Te adjunto el PDF.")}`, "_blank", "noopener");
+    await download(mine.blob, name);
+    toast(person ? `PDF descargado. Arrástralo al chat de ${person.name.split(" ")[0]}.` : "PDF descargado. Adjúntalo donde lo quieras enviar.");
+  }
+  async function download(blob, name) {
+    if (window.TrentonControl?.download) return window.TrentonControl.download(blob, name);
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href: url, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   // The archives' PDF window (#pdfDialog) knows which record it shows.
