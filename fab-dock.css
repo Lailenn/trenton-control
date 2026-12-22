@@ -14,8 +14,8 @@
     background: linear-gradient(180deg, #1c2233, #121725);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 14px 34px rgba(10, 16, 34, .35);
     /* The curved cut around the center button. */
-    -webkit-mask: radial-gradient(circle 40px at 50% -8px, transparent 39px, #000 40px);
-    mask: radial-gradient(circle 40px at 50% -8px, transparent 39px, #000 40px);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64' viewBox='0 0 120 64'%3E%3Cpath d='M0 0H15Q22.5 0 24.35 4A36 36 0 1 0 95.65 4Q97.5 0 105 0H120V64H0Z'/%3E%3C/svg%3E") center top / 120px 64px no-repeat, linear-gradient(#000, #000) left top / calc(50% - 59.5px) 100% no-repeat, linear-gradient(#000, #000) right top / calc(50% - 59.5px) 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64' viewBox='0 0 120 64'%3E%3Cpath d='M0 0H15Q22.5 0 24.35 4A36 36 0 1 0 95.65 4Q97.5 0 105 0H120V64H0Z'/%3E%3C/svg%3E") center top / 120px 64px no-repeat, linear-gradient(#000, #000) left top / calc(50% - 59.5px) 100% no-repeat, linear-gradient(#000, #000) right top / calc(50% - 59.5px) 100% no-repeat;
   }
   .fab-dock .dock-item {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; height: 64px;
@@ -37,12 +37,12 @@
     position: absolute; left: 50%; top: -22px; z-index: 3; display: grid; place-items: center; width: 62px; height: 62px; margin-left: -31px;
     padding: 0; border: 0; border-radius: 50%; pointer-events: auto; cursor: pointer; color: #fff;
     background: radial-gradient(circle at 35% 28%, #4aa3ff, #007AFF 58%, #0062d6);
-    box-shadow: 0 10px 26px rgba(0, 122, 255, .5), 0 0 0 6px rgba(0, 122, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .35);
+    box-shadow: 0 6px 14px rgba(0, 122, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .35);
     -webkit-tap-highlight-color: transparent; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), box-shadow .3s ease;
   }
   .fab-dock .fd-fab svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
   .fab-dock .fd-fab:active { transform: scale(.92); }
-  .fab-dock.is-fab-open .fd-fab { box-shadow: 0 12px 32px rgba(0, 122, 255, .6), 0 0 0 10px rgba(0, 122, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .35); }
+  .fab-dock.is-fab-open .fd-fab { box-shadow: 0 6px 18px rgba(0, 122, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .35); }
   .fab-dock.is-fab-open .fd-fab svg { transform: rotate(135deg); }
 
   /* Dim the page while the menu is open. */
