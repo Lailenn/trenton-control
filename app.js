@@ -272,7 +272,7 @@
       try {
         const blob = await Cloud.ensureCheckPhoto(photo);
         const url = URL.createObjectURL(blob);
-        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}"><button type="button" class="mini-action delete" data-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
+        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}" data-when="${esc(photo.captured_at || photo.created_at || "")}" title="Toca para ver en grande"><button type="button" class="mini-action delete" data-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
       } catch (_) {
         cards.push(`<figure class="check-thumb"><span>No se pudo abrir</span></figure>`);
       }
@@ -318,7 +318,7 @@
       try {
         const blob = await Cloud.ensureCheckPhoto(photo);
         const url = URL.createObjectURL(blob);
-        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}"><button type="button" class="mini-action delete" data-desk-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
+        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}" data-when="${esc(photo.captured_at || photo.created_at || "")}" title="Toca para ver en grande"><button type="button" class="mini-action delete" data-desk-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
       } catch (_) {
         cards.push(`<figure class="check-thumb"><span>No se pudo abrir</span></figure>`);
       }
@@ -491,7 +491,14 @@
 
   async function handleBoardClick(event) {
     const button = event.target.closest("button[data-action]");
-    if (!button) return;
+    if (!button) {
+      // Tapping anywhere on a card opens its details (links and badges keep their own action).
+      const card = event.target.closest(".invoice-card[data-id]");
+      if (!card || event.target.closest("button, a, input, select, textarea, .check-view")) return;
+      const record = records.find(item => item.id === card.dataset.id);
+      if (record) openModal(record.stage, record);
+      return;
+    }
     const action = button.dataset.action;
     if (action === "toggle-column") {
       const stage = button.dataset.stage;

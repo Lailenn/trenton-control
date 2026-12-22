@@ -73,6 +73,7 @@
         </div>
       </li>`).join("") || '<li class="cv-empty">Todavía no hay fotos de cheques.</li>';
     panel.hidden = false;
+    const shown = [];
     photos.forEach(async (photo, index) => {
       const slot = list.querySelector(`.cv-thumb[data-index="${index}"]`);
       try {
@@ -81,7 +82,13 @@
         const url = URL.createObjectURL(blob);
         urls.push(url);
         slot.innerHTML = `<img src="${url}" alt="">`;
-        slot.addEventListener("click", () => window.open(url, "_blank", "noopener"));
+        shown[index] = { src: url, name: photo.file_name || "", when: photo.captured_at || photo.created_at || "" };
+        slot.addEventListener("click", () => {
+          if (!window.CheckZoom) return window.open(url, "_blank", "noopener");
+          const items = shown.filter(Boolean);
+          const fmt = n => money(n).slice(1);
+          window.CheckZoom.openList(items, items.indexOf(shown[index]), { title: [info.title, info.place].filter(Boolean).join(" · "), stage: stateText, money: { total: fmt(info.total), got: fmt(received), owe: fmt(due) } });
+        });
       } catch (_) {
         slot.innerHTML = "<span>No se pudo abrir</span>";
       }

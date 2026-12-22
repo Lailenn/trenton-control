@@ -731,7 +731,7 @@ Cancelar: no se mueve.`)) return;
       try {
         const blob = await root.CloudDB.ensureCheckPhoto(photo);
         const url = URL.createObjectURL(blob);
-        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}"><button type="button" class="mini-action delete" data-hours-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
+        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}" data-when="${esc(photo.captured_at || photo.created_at || "")}" title="Toca para ver en grande"><button type="button" class="mini-action delete" data-hours-check-id="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
       } catch (_) {
         cards.push(`<figure class="check-thumb"><span>No se pudo abrir</span></figure>`);
       }
@@ -976,7 +976,7 @@ Cancelar: no se mueve.`)) return;
       try {
         const blob = await root.CloudDB.ensureCheckPhoto(photo);
         const url = URL.createObjectURL(blob);
-        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}"><button type="button" class="mini-action delete" data-hours-desk-check="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
+        cards.push(`<figure class="check-thumb"><img src="${url}" alt="${esc(photo.file_name || "Cheque")}" data-when="${esc(photo.captured_at || photo.created_at || "")}" title="Toca para ver en grande"><button type="button" class="mini-action delete" data-hours-desk-check="${esc(photo.id)}" aria-label="Quitar foto">×</button></figure>`);
       } catch (_) {
         cards.push(`<figure class="check-thumb"><span>No se pudo abrir</span></figure>`);
       }
