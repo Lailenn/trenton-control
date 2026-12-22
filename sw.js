@@ -4,7 +4,7 @@
    - App files (?v= versioned scripts, styles, images) and the libraries from the CDNs are
      served from the cache and refreshed in the background.
    - Cloud data (Supabase) is never cached here: it always goes to the network. */
-const CACHE = "rp-app-v1";
+const CACHE = "rp-app-v2";
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener("install", event => {
@@ -15,13 +15,17 @@ self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// Only the app itself is saved as index.html; other pages (ver.html, privacidad.html)
+// are saved under their own address so they never replace the app offline.
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
+  const isApp = /\/(index\.html)?$/.test(new URL(request.url).pathname);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put("./index.html", response.clone());
+    if (response.ok) cache.put(isApp ? "./index.html" : request, response.clone());
     return response;
   } catch (_) {
+    if (!isApp) return (await cache.match(request, { ignoreSearch: true })) || Response.error();
     return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
   }
 }
