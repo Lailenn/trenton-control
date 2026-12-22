@@ -1,10 +1,10 @@
-/* AI reader for pasted hours messages. Sends the text to the Supabase Edge Function
-   "leer-horas" (which holds the Anthropic key) and turns the answer into the same shape the
+/* AI reader for pasted messages (hours, "otro formato" and invoices). Sends the text to
+   the Supabase Edge Function "leer-mensaje" (which holds the Anthropic key) and turns the answer into the same shape the
    local WhatsApp readers return, so the forms fill the same way. If the function is not set
    up, there is no internet or no session, the caller falls back to the local reader. */
 window.AiReader = (function () {
   "use strict";
-  const FN = "leer-horas";
+  const FN = "leer-mensaje";
   const TIMEOUT = 45000;
   let missing = false; // function not deployed: stop trying for this visit
 
@@ -16,15 +16,16 @@ window.AiReader = (function () {
   function available() {
     return !missing && Boolean(window.TrentonConfig?.ready?.() && window.TrentonSupabase && navigator.onLine !== false);
   }
-  async function employees() {
+  // Known names from the Directorio, so the AI writes them the same way every time.
+  async function knownNames(kind) {
     try {
       const data = await window.Directory?.load?.();
-      return (data?.employees || []).map(e => e.name).filter(Boolean);
+      return ((kind === "invoice" ? data?.clients : data?.employees) || []).map(e => e.name).filter(Boolean);
     } catch (_) { return []; }
   }
 
   async function call(kind, text, options) {
-    const body = { text, kind, defaultDate: options.defaultDate || "", today: today(), defaultRate: options.defaultRate ?? null, employees: await employees() };
+    const body = { text, kind, defaultDate: options.defaultDate || "", today: today(), defaultRate: options.defaultRate ?? null, names: await knownNames(kind) };
     const client = window.TrentonSupabase.client;
     const run = client.functions.invoke(FN, { body });
     let timer;
@@ -75,8 +76,38 @@ window.AiReader = (function () {
     return { fields: { jobAddress: String(out.address || "").trim(), defaultRate: num(out.default_rate) }, entries, warnings: (out.warnings || []).map(String), corrections: out.corrections || [], ai: true };
   }
 
+  // Same shape as WhatsAppInvoiceParser.parse: only the fields that were found are set.
+  function toInvoice(out) {
+    const fields = {};
+    const put = (key, value) => { const v = typeof value === "string" ? value.trim() : value; if (v !== "" && v != null) fields[key] = v; };
+    if (out.doc_title === "INVOICE" || out.doc_title === "ESTIMATE") fields.docTitle = out.doc_title;
+    put("billName", out.bill_name);
+    put("billAddress", out.bill_address);
+    put("invoiceNumber", out.invoice_number ? (String(out.invoice_number).trim().startsWith("#") ? String(out.invoice_number).trim() : "#" + String(out.invoice_number).trim()) : "");
+    if (isDate(out.issued_date)) fields.issuedDate = out.issued_date;
+    put("approval", out.approval);
+    if (out.show_approval === false) fields.showApproval = false;
+    put("note", out.note);
+    const deposit = num(out.deposit_percent);
+    if (deposit != null && deposit >= 0 && deposit <= 100) fields.deposit = Math.round(deposit);
+    const items = (out.items || []).map(i => ({ description: String(i.description || "").trim(), qty: num(i.qty) > 0 ? num(i.qty) : 1, price: num(i.price) }))
+      .filter(i => i.description || i.price != null);
+    let detectedTotal = null;
+    if (items.length) {
+      fields.description = items[0].description || "";
+      if (!fields.description) delete fields.description;
+      fields.qty = items[0].qty;
+      if (items[0].price != null) fields.price = items[0].price;
+      if (items.length > 1) fields.items = items.map(i => ({ description: i.description, qty: i.qty, price: i.price ?? 0 }));
+      const priced = items.filter(i => i.price != null);
+      if (priced.length) detectedTotal = Math.round(priced.reduce((t, i) => t + i.qty * i.price * 100, 0)) / 100;
+    }
+    return { fields, detectedTotal, review: (out.warnings || []).map(String), error: "", corrections: out.corrections || [], ai: true };
+  }
+
   async function read(kind, text, options = {}) {
     const out = await call(kind, text, options);
+    if (kind === "invoice") return toInvoice(out);
     return kind === "job" ? toJob(out, options.defaultRate) : toHours(out, options.defaultRate);
   }
 

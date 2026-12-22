@@ -937,7 +937,8 @@
     requestAnimationFrame(growAllTextareas);
   }
 
-  function fillInvoiceFromText() {
+  let invoiceReadRun = 0;
+  async function fillInvoiceFromText() {
     const input = $("#whatsappText");
     const result = $("#whatsappResult");
     if (input.value.length > 16000) {
@@ -946,7 +947,20 @@
       result.classList.add("is-error");
       return;
     }
-    const parsed = WhatsAppInvoiceParser.parse(input.value);
+    const run = ++invoiceReadRun;
+    let parsed;
+    // The AI understands loose text and fixes typos; the local reader is the fallback.
+    if (input.value.trim() && window.AiReader?.available?.()) {
+      const button = $("#fillInvoiceFromTextButton");
+      button?.classList.add("is-busy"); button?.setAttribute("disabled", "");
+      result.classList.remove("hidden", "is-error");
+      result.innerHTML = '<p class="ai-wait"><i></i>Leyendo el mensaje con IA…</p>';
+      try { parsed = await window.AiReader.read("invoice", input.value, { defaultDate: $("#builderIssuedDate").value }); }
+      catch (error) { parsed = WhatsAppInvoiceParser.parse(input.value); parsed.aiNote = `Lector normal (${error.message || "IA no disponible"})`; }
+      finally { button?.classList.remove("is-busy"); button?.removeAttribute("disabled"); }
+      if (run !== invoiceReadRun) return;
+      if (parsed.ai && !Object.keys(parsed.fields).length) { const fallback = WhatsAppInvoiceParser.parse(input.value); if (!fallback.error) parsed = { ...fallback, aiNote: "Lector normal" }; }
+    } else parsed = WhatsAppInvoiceParser.parse(input.value);
     result.classList.remove("hidden");
     result.classList.toggle("is-error", Boolean(parsed.error));
     if (parsed.error) { result.textContent = parsed.error; return; }
@@ -1003,7 +1017,8 @@
     const detectedMoney = parsed.detectedTotal != null
       ? `<p class="money-detected"><strong>Monto detectado:</strong> ${esc(money(parsed.detectedTotal))}</p>`
       : "";
-    result.innerHTML = detectedMoney + (applied.length
+    const how = parsed.ai ? '<p><span class="ai-tag">Leído con IA</span></p>' : (parsed.aiNote ? `<p><span class="ai-note">${esc(parsed.aiNote)}</span></p>` : "");
+    result.innerHTML = how + (window.AiReader?.correctionsHtml?.(parsed, esc) || "") + detectedMoney + (applied.length
       ? "<p><strong>Campos completados. Revisa la factura antes de guardarla.</strong></p>" +
         "<table><thead><tr><th>Campo</th><th>Texto detectado</th></tr></thead><tbody>" +
         applied.map((item) => "<tr><td>" + esc(item.label) + "</td><td>" + esc(item.display).replace(/\n/g, "<br>") + "</td></tr>").join("") +
