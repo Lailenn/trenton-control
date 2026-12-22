@@ -53,6 +53,7 @@
     <link rel="stylesheet" href="hero-carousel.css?v=5">
     <link rel="stylesheet" href="settings.css?v=5">
     <link rel="stylesheet" href="tools.css?v=5">
+    <link rel="stylesheet" href="fab-dock.css?v=1">
     <link rel="stylesheet" href="insights.css?v=8">
     <link rel="stylesheet" href="stat-cards.css?v=5">
     <link rel="stylesheet" href="dark.css?v=2">
@@ -1015,18 +1016,22 @@
           </section>
         </main>
       </section>
-      <nav class="mobile-dock dock-pills" aria-label="Navegación inferior">
-        <div class="dock-track">
-          <button type="button" class="dock-item is-active" data-dock="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>Inicio</span></button>
-          <button type="button" class="dock-item" data-dock="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5"/><path d="M13.8 11.4c-.4-.6-1.1-.9-1.9-.9-1 0-1.9.6-1.9 1.4 0 1.9 3.9 1 3.9 3 0 .8-.9 1.5-2 1.5-.9 0-1.6-.4-2-1M12 9.6v1M12 16.4v1"/></svg><span>Invoices</span></button>
-          <button type="button" class="dock-item" data-dock="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="i-fill" cx="12" cy="12" r="8.5"/><path class="i-hand" d="M12 7.5V12l3 2"/></svg><span>Horas</span></button>
-          <button type="button" class="dock-item" data-dock="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/></svg><span>Reportes</span></button>
-          <button type="button" class="dock-item" id="dockMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><circle cx="16.75" cy="16.75" r="3.25"/></svg><span>Más</span><b class="nt-badge is-dock" data-notify-count hidden>0</b></button>
+      <nav class="mobile-dock fab-dock" aria-label="Navegación inferior">
+        <div class="fd-scrim" data-fd-close></div>
+        <div class="fd-menu" id="fabMenu" aria-hidden="true">
+          <button type="button" class="fd-act" id="dockNewInvoice" style="--i:0"><span>Invoice</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5"/><path d="M13.8 11.4c-.4-.6-1.1-.9-1.9-.9-1 0-1.9.6-1.9 1.4 0 1.9 3.9 1 3.9 3 0 .8-.9 1.5-2 1.5-.9 0-1.6-.4-2-1M12 9.6v1M12 16.4v1"/></svg></i></button>
+          <button type="button" class="fd-act" data-fab="hours" style="--i:1"><span>Horas</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></i></button>
+          <button type="button" class="fd-act" data-fab="job" style="--i:2"><span>Reporte</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg></i></button>
+          <button type="button" class="fd-act" data-fab="editor" style="--i:3"><span>PDF</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 21h-5A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3H14l5 5v3"/><path d="M14 3v5h5"/><path d="M19.2 13.8a1.8 1.8 0 0 1 2.5 2.5l-5.2 5.2-3 .5.5-3z"/></svg></i></button>
         </div>
-        <button type="button" class="dock-avatar" id="dockProfileButton" aria-label="Tu perfil" aria-expanded="false">
-          <img id="dockAvatarImg" alt="" hidden>
-          <span id="dockAvatarInitials">LP</span>
-        </button>
+        <div class="fd-bar">
+          <button type="button" class="dock-item is-active" data-dock="board" aria-label="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>Inicio</span></button>
+          <button type="button" class="dock-item" data-dock="archive" aria-label="Invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/></svg><span>Invoices</span></button>
+          <span class="fd-gap" aria-hidden="true"></span>
+          <button type="button" class="dock-item" data-dock="reports" aria-label="Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/></svg><span>Reportes</span></button>
+          <button type="button" class="dock-item" id="dockMore" aria-label="Más"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><circle cx="16.75" cy="16.75" r="3.25"/></svg><span>Más</span><b class="nt-badge is-dock" data-notify-count hidden>0</b></button>
+        </div>
+        <button type="button" class="fd-fab dock-fab-btn" aria-label="Crear algo nuevo" aria-expanded="false" aria-controls="fabMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </nav>
     </div>
 
@@ -1281,6 +1286,7 @@
     <script src="dash-files.js?v=empty-1" defer></script>
     <script src="card-menu.js?v=editor-1" defer></script>
     <script src="nav-motion.js?v=2" defer></script>
+    <script src="fab-dock.js?v=1" defer></script>
     <script src="dash-motion.js?v=4" defer></script>
     <script src="share-link.js?v=2" defer></script>
     <script src="pending-report.js?v=14" defer></script>
