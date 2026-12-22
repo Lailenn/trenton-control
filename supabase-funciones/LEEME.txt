@@ -1,0 +1,45 @@
+LECTOR DE HORAS CON IA (función "leer-horas")
+
+Qué hace: cuando pegas un mensaje de WhatsApp en Horas trabajadas u Otro formato y tocas
+"Desglosar horas", la app se lo manda a esta función. La función le pide a Claude (IA de
+Anthropic) que entienda el mensaje aunque esté desordenado, en español o inglés, con
+faltas de ortografía, y que corrija nombres, direcciones y fechas. Si la función no está
+instalada o no hay internet, la app usa el lector normal de siempre.
+
+La clave de la IA es secreta: va SOLO en los secretos de Supabase, nunca en la página.
+
+PASO 1. Crear la clave de Anthropic
+  1. Entra a https://console.anthropic.com (cuenta aparte de claude.ai).
+  2. Settings → Billing: agrega un método de pago o crédito.
+  3. Settings → API Keys → Create Key. Nómbrala "trenton-leer-horas". Copia la clave
+     (empieza con sk-ant-). No la pegues en ningún archivo del proyecto.
+
+PASO 2. Guardar la clave en Supabase
+  1. Entra a https://supabase.com/dashboard → proyecto trenton-control.
+  2. Edge Functions → Secrets (o Project Settings → Edge Functions → Secrets).
+  3. Add new secret:  Name = ANTHROPIC_API_KEY   Value = la clave del paso 1. Save.
+
+PASO 3. Crear la función
+  1. Edge Functions → Deploy a new function → Via Editor.
+  2. Nombre: leer-horas   (exactamente así).
+  3. Borra el código de ejemplo y pega TODO el contenido de leer-horas/index.ts.
+  4. Deja activado "Verify JWT" (así solo la usan personas con sesión iniciada).
+  5. Deploy.
+
+Con la terminal (opcional, en vez del paso 3):
+  supabase login
+  supabase link --project-ref mbbanviyspkyxjsonxwf
+  (copia leer-horas a supabase/functions/leer-horas/index.ts)
+  supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+  supabase functions deploy leer-horas
+
+PROBAR
+  Recarga la app, ve a Horas trabajadas, pega un mensaje y toca "Desglosar horas".
+  Debe decir "Leído con IA" y mostrar "Corregí: …" si arregló algo.
+  Si dice "Lector normal (La IA todavía no está configurada.)", falta el paso 3.
+  Si dice "La clave de la IA no es válida", revisa el paso 2.
+
+COSTO
+  Usa el modelo Claude Opus 5.5 con esfuerzo bajo. Cada mensaje cuesta más o menos
+  2 a 4 centavos de dólar. Puedes ver el gasto y poner un límite en console.anthropic.com
+  → Settings → Limits.

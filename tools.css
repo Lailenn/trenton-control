@@ -209,3 +209,13 @@ button.sp-person { width: 100%; font: inherit; text-align: left; cursor: pointer
 .sp-chat { display: inline-flex; align-items: center; gap: 5px; margin: 6px 0; padding: 7px 12px; border-radius: 999px; background: #25D366; color: #fff !important; font-weight: 800; text-decoration: none; }
 .sp-chat svg { width: 16px; height: 16px; }
 .sp-status.is-warn { line-height: 1.5; }
+
+/* AI reader of hours messages */
+.ai-tag { display: inline-flex; align-items: center; margin-right: 4px; padding: 2px 9px; border-radius: 999px; background: linear-gradient(135deg, #e8f1ff, #efe9ff); color: var(--blue); font-size: 12px; font-weight: 800; }
+.ai-note { display: inline-block; margin-right: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.ai-fixes { margin-top: 6px; color: #1f6b3a; font-size: 13.5px; line-height: 1.5; }
+.ai-fixes b { color: #17a057; }
+.ai-wait { display: flex; align-items: center; gap: 10px; color: var(--blue); font-weight: 700; }
+.ai-wait i { width: 16px; height: 16px; border: 2.5px solid rgba(0, 122, 255, .25); border-top-color: var(--blue); border-radius: 50%; animation: aiSpin .8s linear infinite; }
+@keyframes aiSpin { to { transform: rotate(360deg); } }
+.wa-analyze.is-busy { opacity: .6; pointer-events: none; }

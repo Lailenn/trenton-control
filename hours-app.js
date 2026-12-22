@@ -284,18 +284,35 @@
     if (parsed.fields.defaultRate != null) detected.push(`tarifa: <strong>${esc(money(parsed.fields.defaultRate) + "/HR")}</strong>`);
     if (parsed.entries.length) detected.push(`<strong>${parsed.entries.length}</strong> registro(s)`);
     const warnings = parsed.warnings.length ? `<p class="import-review"><strong>Revisa:</strong> ${parsed.warnings.map(esc).join(" · ")}</p>` : "";
-    result.innerHTML = `<p>${applied ? "Datos desglosados y colocados en el formulario." : "Datos detectados:"} ${detected.join(" · ") || "No se encontraron datos suficientes."}</p>${warnings}`;
+    const how = parsed.ai ? '<span class="ai-tag">Leído con IA</span> ' : (parsed.aiNote ? `<span class="ai-note">${esc(parsed.aiNote)}</span> ` : "");
+    const fixes = root.AiReader?.correctionsHtml?.(parsed, esc) || "";
+    result.innerHTML = `<p>${how}${applied ? "Datos desglosados y colocados en el formulario." : "Datos detectados:"} ${detected.join(" · ") || "No se encontraron datos suficientes."}</p>${fixes}${warnings}`;
     result.classList.remove("hidden");
   }
 
-  function parseHoursWhatsAppText() {
+  let hoursReadRun = 0;
+  async function parseHoursWhatsAppText() {
     const raw = $("#hoursWhatsAppText")?.value.trim();
     if (!raw) {
       $("#hoursWhatsAppResult").innerHTML = "<p>Pega primero el texto de WhatsApp.</p>";
       $("#hoursWhatsAppResult").classList.remove("hidden");
       return;
     }
-    const parsed = root.HoursWhatsAppParser?.parse(raw, {defaultDate: $("#hoursReportDate").value}) || {fields: {}, entries: [], warnings: ["No se cargó el lector de WhatsApp."]};
+    const run = ++hoursReadRun;
+    const local = () => root.HoursWhatsAppParser?.parse(raw, {defaultDate: $("#hoursReportDate").value}) || {fields: {}, entries: [], warnings: ["No se cargó el lector de WhatsApp."]};
+    let parsed;
+    // The AI understands loose text and fixes typos; the local reader is the fallback.
+    if (root.AiReader?.available?.()) {
+      const button = $("#parseHoursWhatsAppButton");
+      button?.classList.add("is-busy"); button?.setAttribute("disabled", "");
+      $("#hoursWhatsAppResult").innerHTML = '<p class="ai-wait"><i></i>Leyendo el mensaje con IA…</p>';
+      $("#hoursWhatsAppResult").classList.remove("hidden");
+      try { parsed = await root.AiReader.read("hours", raw, {defaultDate: $("#hoursReportDate").value, defaultRate: Number($("#hoursDefaultRate").value) || null}); }
+      catch (error) { parsed = local(); parsed.aiNote = `Lector normal (${error.message || "IA no disponible"})`; }
+      finally { button?.classList.remove("is-busy"); button?.removeAttribute("disabled"); }
+      if (run !== hoursReadRun) return;
+      if (parsed.ai && !parsed.entries.length && !parsed.fields.address) { const fallback = local(); if (fallback.entries.length) parsed = { ...fallback, aiNote: "Lector normal" }; }
+    } else parsed = local();
     if (parsed.fields.address) $("#hoursJobAddress").value = parsed.fields.address;
     if (parsed.fields.reportDate) $("#hoursReportDate").value = parsed.fields.reportDate;
     if (parsed.fields.defaultRate != null) $("#hoursDefaultRate").value = parsed.fields.defaultRate;

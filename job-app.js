@@ -260,14 +260,27 @@
     return Promise.resolve();
   }
 
-  function parseJobText() {
+  let jobReadRun = 0;
+  async function parseJobText() {
     const raw = $("#jobWhatsAppText")?.value.trim();
     if (!raw) {
       $("#jobWhatsAppResult").innerHTML = "<p>Pega primero el texto del reporte o del PDF.</p>";
       $("#jobWhatsAppResult").classList.remove("hidden");
       return;
     }
-    const parsed = JobPDF.parseJobText(raw);
+    const run = ++jobReadRun;
+    let parsed;
+    if (root.AiReader?.available?.()) {
+      const button = $("#parseJobWhatsAppButton");
+      button?.classList.add("is-busy"); button?.setAttribute("disabled", "");
+      $("#jobWhatsAppResult").innerHTML = '<p class="ai-wait"><i></i>Leyendo el texto con IA…</p>';
+      $("#jobWhatsAppResult").classList.remove("hidden");
+      try { parsed = await root.AiReader.read("job", raw, {defaultRate: Number($("#jobDefaultRate").value) || null}); }
+      catch (error) { parsed = JobPDF.parseJobText(raw); parsed.aiNote = `Lector normal (${error.message || "IA no disponible"})`; }
+      finally { button?.classList.remove("is-busy"); button?.removeAttribute("disabled"); }
+      if (run !== jobReadRun) return;
+      if (parsed.ai && !parsed.entries.length) { const fallback = JobPDF.parseJobText(raw); if (fallback.entries.length) parsed = { ...fallback, aiNote: "Lector normal" }; }
+    } else parsed = JobPDF.parseJobText(raw);
     if (parsed.fields.jobAddress) $("#jobAddress").value = parsed.fields.jobAddress;
     if (parsed.fields.defaultRate != null) $("#jobDefaultRate").value = parsed.fields.defaultRate;
     if (parsed.entries.length) entries = parsed.entries.map(entry => ({
@@ -276,7 +289,8 @@
     }));
     renderEntries(); renderPreview();
     const result = $("#jobWhatsAppResult");
-    result.innerHTML = `<p>${parsed.entries.length ? `${parsed.entries.length} registro(s) colocados.` : "No se encontraron filas."}${parsed.warnings.length ? " " + parsed.warnings.map(esc).join(" ") : ""}</p>`;
+    const how = parsed.ai ? '<span class="ai-tag">Leído con IA</span> ' : (parsed.aiNote ? `<span class="ai-note">${esc(parsed.aiNote)}</span> ` : "");
+    result.innerHTML = how + (root.AiReader?.correctionsHtml?.(parsed, esc) || "") + `<p>${parsed.entries.length ? `${parsed.entries.length} registro(s) colocados.` : "No se encontraron filas."}${parsed.warnings.length ? " " + parsed.warnings.map(esc).join(" ") : ""}</p>`;
     result.classList.remove("hidden");
     persistJobDraft(true);
   }
