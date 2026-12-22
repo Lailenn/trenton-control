@@ -364,7 +364,8 @@
         status: "Guardado en la nube",
         load: () => Cloud.ensureInvoicePdf(record),
         onReplace: () => $("#pdfFile").click(),
-        onShare: () => window.ShareLink?.copy("invoice", record)
+        onShare: () => window.ShareLink?.copy("invoice", record),
+        onSend: blob => window.SendPdf?.open("invoice", record, blob)
       });
     } else window.PdfPreview?.clear($("#invoicePdfSlot"));
     $("#recordIssuedDate").value = record ? Core.issuedDate(record) : "";

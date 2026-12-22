@@ -53,9 +53,9 @@ window.PdfPreview = (function () {
   const slots = new WeakMap(); // slot element -> { token, blob, title }
   function show(slot, options) {
     if (!slot) return;
-    const { name = "Documento.pdf", status = "", load, onReplace, onShare, title } = options || {};
+    const { name = "Documento.pdf", status = "", load, onReplace, onShare, onSend, title } = options || {};
     const token = {};
-    slots.set(slot, { token, blob: null, title: title || name });
+    slots.set(slot, { token, blob: null, title: title || name, onSend });
     slot.hidden = false;
     slot.closest(".modal")?.classList.add("has-pdf");
     slot.innerHTML = `<div class="pdf-slot-thumb" data-pdf-view><canvas aria-hidden="true"></canvas><span class="pdf-slot-loading">Cargando vista previa…</span><span class="pdf-slot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4M11 8.5v5M8.5 11h5"/></svg></span></div>
@@ -66,12 +66,14 @@ window.PdfPreview = (function () {
         <div class="pdf-slot-actions">
           <button type="button" class="button button-primary pdf-slot-view" data-pdf-view>Ver PDF</button>
           ${onReplace ? '<button type="button" class="button button-ghost pdf-slot-replace">Cambiar PDF</button>' : ""}
+          ${onSend ? '<button type="button" class="button pdf-slot-send sp-wa-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm4.4 11.7c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.6-.4z"/></svg> WhatsApp</button>' : ""}
           ${onShare ? '<button type="button" class="button button-ghost pdf-slot-share">Copiar link</button>' : ""}
         </div>
       </div>`;
     slot.querySelectorAll("[data-pdf-view]").forEach(button => button.addEventListener("click", () => view(slot)));
     slot.querySelector(".pdf-slot-replace")?.addEventListener("click", () => onReplace());
     slot.querySelector(".pdf-slot-share")?.addEventListener("click", () => onShare());
+    slot.querySelector(".pdf-slot-send")?.addEventListener("click", () => onSend(slots.get(slot)?.blob || null));
     const thumb = slot.querySelector(".pdf-slot-thumb");
     (async () => {
       try {
@@ -103,7 +105,7 @@ window.PdfPreview = (function () {
   }
   function view(slot) {
     const state = slots.get(slot);
-    if (state?.blob) open(state.blob, state.title);
+    if (state?.blob) open(state.blob, state.title, state.onSend);
   }
 
   // ---- Full-screen viewer ----
@@ -117,6 +119,7 @@ window.PdfPreview = (function () {
     viewer.innerHTML = `<div class="pdf-viewer-bar">
         <strong class="pdf-viewer-title"></strong>
         <div class="pdf-viewer-tools">
+          <button type="button" class="pdf-viewer-btn pdf-viewer-send sp-wa-btn" aria-label="Enviar por WhatsApp" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm4.4 11.7c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.6-.4z"/></svg><span>WhatsApp</span></button>
           <button type="button" class="pdf-viewer-btn" data-zoom="-1" aria-label="Alejar">−</button>
           <span class="pdf-viewer-zoom">100%</span>
           <button type="button" class="pdf-viewer-btn" data-zoom="1" aria-label="Acercar">+</button>
@@ -130,13 +133,15 @@ window.PdfPreview = (function () {
     viewer.addEventListener("click", event => { if (event.target === viewer) close(); });
     viewer.querySelectorAll("[data-zoom]").forEach(button => button.addEventListener("click", () => zoom(Number(button.dataset.zoom))));
     viewer.querySelector(".pdf-viewer-download").addEventListener("click", download);
+    viewer.querySelector(".pdf-viewer-send").addEventListener("click", () => state.onSend?.(state.blob));
     document.addEventListener("keydown", event => { if (event.key === "Escape" && viewer && !viewer.hidden) { event.stopPropagation(); close(); } }, true);
     window.addEventListener("resize", () => { if (viewer && !viewer.hidden) paint(); });
   }
-  const state = { blob: null, title: "", doc: null, zoom: 1, run: 0 };
-  async function open(blob, title) {
+  const state = { blob: null, title: "", doc: null, zoom: 1, run: 0, onSend: null };
+  async function open(blob, title, onSend) {
     if (!viewer) buildViewer();
-    Object.assign(state, { blob, title: title || "Documento.pdf", doc: null, zoom: 1 });
+    Object.assign(state, { blob, title: title || "Documento.pdf", doc: null, zoom: 1, onSend: onSend || null });
+    viewer.querySelector(".pdf-viewer-send").hidden = !state.onSend;
     viewer.querySelector(".pdf-viewer-title").textContent = state.title;
     viewer.querySelector(".pdf-viewer-pages").innerHTML = '<p class="pdf-viewer-msg">Cargando PDF…</p>';
     viewer.hidden = false;
