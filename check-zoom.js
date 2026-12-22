@@ -86,7 +86,14 @@
   function setZoom(z) { zoom = Math.min(6, Math.max(1, z)); if (zoom === 1) pan = [0, 0]; apply(); }
   function apply() {
     const img = box.querySelector(".cz-img");
-    img.style.transform = `translate(${pan[0]}px, ${pan[1]}px) scale(${zoom}) rotate(${rot}deg)`;
+    // Turned sideways, the photo is shrunk so it still fits whole.
+    let fit = 1;
+    if (rot % 180 && img.naturalWidth) {
+      const W = img.clientWidth, H = img.clientHeight, k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * k, h = img.naturalHeight * k;
+      fit = Math.min(1, W / h, H / w);
+    }
+    img.style.transform = `translate(${pan[0]}px, ${pan[1]}px) scale(${zoom * fit}) rotate(${rot}deg)`;
     img.classList.toggle("is-zoomed", zoom > 1.01);
     box.querySelector(".cz-zoom").textContent = `${Math.round(zoom * 100)}%`;
   }
