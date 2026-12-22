@@ -206,3 +206,6 @@ button.sp-person { width: 100%; font: inherit; text-align: left; cursor: pointer
 .sp-fsize { color: var(--muted); font-size: 12.5px; }
 .sp-pdf { display: grid; place-items: center; flex: none; width: 40px; height: 48px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; box-shadow: inset 0 -10px 0 rgba(0, 0, 0, .08); }
 .sp-dialog.is-wait .sp-person, .sp-dialog.is-wait [data-sp=other] { opacity: .55; pointer-events: none; }
+.sp-chat { display: inline-flex; align-items: center; gap: 5px; margin: 6px 0; padding: 7px 12px; border-radius: 999px; background: #25D366; color: #fff !important; font-weight: 800; text-decoration: none; }
+.sp-chat svg { width: 16px; height: 16px; }
+.sp-status.is-warn { line-height: 1.5; }

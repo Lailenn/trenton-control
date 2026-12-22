@@ -81,12 +81,12 @@ window.SendPdf = (function () {
     box.querySelector(".sp-fname").textContent = fileNameOf(kind, record);
     box.querySelector(".sp-people").innerHTML = CONTACTS.map((p, i) => `<button type="button" class="sp-person" data-sp="wa" data-i="${i}">
         <b>${esc(p.name.split(" ").map(w => w[0]).join("").slice(0, 2))}</b><span><strong>${esc(p.name)}</strong><small>${esc(p.phone)}</small></span><i>${WA} Enviar PDF</i></button>`).join("");
-    box.querySelector(".sp-other-sub").textContent = share ? "Eliges la app y a quién se lo mandas" : "Descarga el PDF para adjuntarlo";
+    box.querySelector(".sp-other-sub").textContent = share || navigator.share ? "Eliges la app y a quién se lo mandas" : "Descarga el PDF para adjuntarlo";
     const status = box.querySelector(".sp-status");
     status.classList.remove("is-warn");
-    status.textContent = share
+    status.textContent = share || navigator.share
       ? "Se abre el menú de compartir con el PDF adjunto: elige WhatsApp y luego el contacto."
-      : "Se abre el chat en WhatsApp y se descarga el PDF: arrástralo o adjúntalo en el chat.";
+      : "Este navegador no deja adjuntar archivos directo: se descarga el PDF y se abre el chat para que lo adjuntes. En Chrome se manda directo.";
     if (!box.open) box.showModal();
     box.classList.toggle("is-wait", !mine.blob);
     box.querySelector(".sp-fsize").textContent = mine.blob ? sizeOf(mine.blob) : "Preparando el PDF…";
@@ -115,21 +115,29 @@ window.SendPdf = (function () {
     if (!mine?.blob) return toast("Un momento, preparando el PDF…");
     const name = fileNameOf(mine.kind, mine.record);
     const file = new File([mine.blob], name, { type: "application/pdf" });
-    const text = caption(person ? person.name.split(" ")[0] : "");
-    if (canShareFiles() && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: name, text });
-        box.close();
-        toast("PDF enviado.");
-      } catch (error) {
-        if (error?.name !== "AbortError") { toast("No se pudo abrir el menú de compartir. Se descargó el PDF."); download(mine.blob, name); }
+    const first = person ? person.name.split(" ")[0] : "";
+    const text = caption(first);
+    // Some phone browsers (Samsung Internet, others) can share files but do not say so
+    // through canShare, so the share menu is always tried when it exists.
+    if (navigator.share) {
+      const tries = [{ files: [file], title: name, text }, { files: [file] }];
+      for (const data of tries) {
+        try {
+          await navigator.share(data);
+          box.close();
+          toast("PDF enviado.");
+          return;
+        } catch (error) {
+          if (error?.name === "AbortError") return; // closed the menu on purpose
+        }
       }
-      return;
     }
-    // No share menu: open the chat first (still inside the tap) and download the file.
-    if (person) window.open(`https://wa.me/${digits(person.phone)}?text=${encodeURIComponent(text + " Te adjunto el PDF.")}`, "_blank", "noopener");
+    // No way to attach the file from this browser: download it and offer the chat.
     await download(mine.blob, name);
-    toast(person ? `PDF descargado. Arrástralo al chat de ${person.name.split(" ")[0]}.` : "PDF descargado. Adjúntalo donde lo quieras enviar.");
+    const status = box.querySelector(".sp-status");
+    status.classList.add("is-warn");
+    const chat = person ? `https://wa.me/${digits(person.phone)}?text=${encodeURIComponent(text + " Te adjunto el PDF.")}` : "";
+    status.innerHTML = `Este navegador no deja adjuntar el archivo directo (en Chrome sí). El PDF se descargó: ${chat ? `toca <a class="sp-chat" href="${chat}" target="_blank" rel="noopener">${WA} Abrir chat de ${esc(first)}</a> y adjúntalo con 📎 → Documento → Descargas.` : "adjúntalo con 📎 → Documento → Descargas."}`;
   }
   async function download(blob, name) {
     if (window.TrentonControl?.download) return window.TrentonControl.download(blob, name);
