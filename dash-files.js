@@ -265,6 +265,26 @@ window.DashFiles = (function () {
   let timer = 0;
   const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 80); };
 
+  // Check thumbnails: a small landscape copy. Checks photographed upright (taller than wide) are turned
+  // a quarter to the left so they read like a check; the full photo in the viewer is not changed.
+  async function checkThumbUrl(blob) {
+    try {
+      const bmp = await createImageBitmap(blob);
+      const tall = bmp.height > bmp.width * 1.1;
+      const w = tall ? bmp.height : bmp.width, h = tall ? bmp.width : bmp.height;
+      const k = Math.min(1, 360 / w);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+      const ctx = canvas.getContext("2d");
+      if (tall) { ctx.translate(0, canvas.height); ctx.rotate(-Math.PI / 2); ctx.drawImage(bmp, 0, 0, canvas.height, canvas.width); }
+      else ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      bmp.close?.();
+      const small = await new Promise(r => canvas.toBlob(r, "image/jpeg", .82));
+      return URL.createObjectURL(small || blob);
+    } catch (_) { return URL.createObjectURL(blob); }
+  }
+  window.CheckThumb = { url: checkThumbUrl };
+
   async function loadThumbs() {
     thumbUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
     const tab = state.chk.tab;
@@ -274,8 +294,10 @@ window.DashFiles = (function () {
       try {
         const blob = item.photo.blob || await window.CloudDB?.ensureCheckPhoto?.(item.photo);
         if (!blob || !slot.isConnected) continue;
-        const url = URL.createObjectURL(blob); thumbUrls.push(url);
+        const url = await checkThumbUrl(blob); thumbUrls.push(url);
+        if (!slot.isConnected) continue;
         slot.style.backgroundImage = `url("${url}")`;
+        slot.classList.add("has-photo");
       } catch (_) { slot.classList.add("is-empty"); slot.textContent = "!"; }
     }
   }

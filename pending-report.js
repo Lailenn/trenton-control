@@ -268,8 +268,10 @@
       try {
         const blob = photo.blob || await window.CloudDB?.ensureCheckPhoto?.(photo);
         if (!blob || !slot.isConnected) continue;
-        const url = URL.createObjectURL(blob); thumbUrls.push(url);
+        const url = window.CheckThumb ? await window.CheckThumb.url(blob) : URL.createObjectURL(blob); thumbUrls.push(url);
+        if (!slot.isConnected) continue;
         slot.style.backgroundImage = `url("${url}")`;
+        slot.classList.add("has-photo");
       } catch (_) { /* thumbnail is optional */ }
     }
   }
