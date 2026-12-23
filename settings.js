@@ -15,7 +15,7 @@ window.SettingsPage = (function () {
     focus: ["rp.pref.focus", false, "rp-focus", true], remind: ["rp.pref.remind", true, "", true]
   };
   const PREF_START = "rp.pref.start", PREF_THEME = "rp.pref.theme";
-  const theme = () => { try { return localStorage.getItem(PREF_THEME) || "light"; } catch (_) { return "light"; } };
+  const theme = () => { try { return localStorage.getItem(PREF_THEME) || "auto"; } catch (_) { return "auto"; } };
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
   const applyTheme = () => document.documentElement.classList.toggle("rp-dark", theme() === "dark" || (theme() === "auto" && Boolean(darkQuery?.matches)));
   applyTheme();
