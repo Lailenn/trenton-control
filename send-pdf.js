@@ -46,6 +46,26 @@ window.SendPdf = (function () {
     try { return Boolean(navigator.canShare?.({ files: [new File(["%PDF"], "a.pdf", { type: "application/pdf" })] })); } catch (_) { return false; }
   };
 
+  // Rule: if this browser cannot attach files (or already failed once), offer to open the same
+  // PDF in Chrome, where the share menu sends the file. Android only (intent link).
+  const UA = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(UA);
+  const isChrome = /Chrome\//.test(UA) && !/SamsungBrowser|EdgA|OPR|Firefox|; wv\)|FBAN|FBAV|Instagram/i.test(UA);
+  const browserName = () => /SamsungBrowser/.test(UA) ? "Samsung Internet" : /; wv\)|FBAN|FBAV|Instagram/.test(UA) ? "navegador dentro de otra app" : /EdgA/.test(UA) ? "Edge" : /Firefox/.test(UA) ? "Firefox" : /OPR/.test(UA) ? "Opera" : isChrome ? "Chrome" : /Safari/.test(UA) ? "Safari" : "este navegador";
+  const FAIL_KEY = "rp.share.failed";
+  const failedBefore = () => { try { return localStorage.getItem(FAIL_KEY) === "1"; } catch (_) { return false; } };
+  const markFailed = on => { try { on ? localStorage.setItem(FAIL_KEY, "1") : localStorage.removeItem(FAIL_KEY); } catch (_) { /* ignore */ } };
+  function chromeLink(kind, record) {
+    const url = new URL(location.href);
+    url.search = `?enviar=${encodeURIComponent(kind)}:${encodeURIComponent(record.id)}`;
+    url.hash = "";
+    return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+  }
+  function chromeButton(kind, record) {
+    if (!isAndroid || isChrome) return "";
+    return `<a class="sp-chat sp-chrome" href="${esc(chromeLink(kind, record))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg> Abrir en Chrome y enviar</a>`;
+  }
+
   function mount() {
     if (box) return;
     box = document.createElement("dialog");
@@ -84,9 +104,15 @@ window.SendPdf = (function () {
     box.querySelector(".sp-other-sub").textContent = share || navigator.share ? "Eliges la app y a quién se lo mandas" : "Descarga el PDF para adjuntarlo";
     const status = box.querySelector(".sp-status");
     status.classList.remove("is-warn");
-    status.textContent = share || navigator.share
-      ? "Se abre el menú de compartir con el PDF adjunto: elige WhatsApp y luego el contacto."
-      : "Este navegador no deja adjuntar archivos directo: se descarga el PDF y se abre el chat para que lo adjuntes. En Chrome se manda directo.";
+    const blocked = !navigator.share || (navigator.canShare && !share);
+    if ((blocked || failedBefore()) && isAndroid && !isChrome) {
+      status.classList.add("is-warn");
+      status.innerHTML = `En ${esc(browserName())} WhatsApp no recibe el archivo. Ábrelo en Chrome y se manda en un toque: ${chromeButton(kind, record)}`;
+    } else {
+      status.textContent = share || navigator.share
+        ? "Se abre el menú de compartir con el PDF adjunto: elige WhatsApp y luego el contacto."
+        : "Este navegador no deja adjuntar archivos directo: se descarga el PDF y se abre el chat para que lo adjuntes.";
+    }
     if (!box.open) box.showModal();
     box.classList.toggle("is-wait", !mine.blob);
     box.querySelector(".sp-fsize").textContent = mine.blob ? sizeOf(mine.blob) : "Preparando el PDF…";
@@ -111,7 +137,7 @@ window.SendPdf = (function () {
   }
 
   // Share targets on Android are picky with names: keep letters, numbers, spaces, dots and dashes.
-  const safeName = name => name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.\- ]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.?pdf$/i, "documento.pdf") || "documento.pdf";
+  const safeName = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\- ]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.?pdf$/i, "documento.pdf") || "documento.pdf";
 
   async function send(person) {
     const mine = ctx;
@@ -130,6 +156,7 @@ window.SendPdf = (function () {
     if (supported) {
       try {
         await navigator.share(data);
+        markFailed(false);
         box.close();
         toast("PDF listo en WhatsApp.");
         return;
@@ -145,13 +172,16 @@ window.SendPdf = (function () {
           return;
         }
         console.warn("share", error);
+        mine.error = `${error?.name || "Error"}${error?.message ? `: ${error.message}` : ""}`;
       }
-    }
+    } else mine.error = navigator.share ? "canShare: no acepta archivos PDF" : "sin menú de compartir";
+    markFailed(true);
     // No way to attach the file from this browser: download it and offer the chat.
     await download(mine.blob, name);
     status.classList.add("is-warn");
     const chat = person ? `https://wa.me/${digits(person.phone)}?text=${encodeURIComponent(text + " Te adjunto el PDF.")}` : "";
-    status.innerHTML = `Este navegador no deja adjuntar el archivo directo. Para mandarlo en un toque, abre la app en <b>Chrome</b>. El PDF ya se descargó: ${chat ? `toca <a class="sp-chat" href="${chat}" target="_blank" rel="noopener">${WA} Abrir chat de ${esc(first)}</a> y adjúntalo con 📎 → Documento → Descargas.` : "adjúntalo con 📎 → Documento → Descargas."}`;
+    const chrome = chromeButton(mine.kind, mine.record);
+    status.innerHTML = `${esc(browserName())} no dejó adjuntar el archivo. ${chrome ? `La forma segura: ${chrome}<br>` : ""}El PDF ya se descargó: ${chat ? `también puedes tocar <a class="sp-chat" href="${chat}" target="_blank" rel="noopener">${WA} Abrir chat de ${esc(first)}</a> y adjuntarlo con 📎 → Documento → Descargas.` : "adjúntalo con 📎 → Documento → Descargas."}<small class="sp-diag">Detalle: ${esc(browserName())} · ${esc(mine.error || "")}</small>`;
   }
   async function download(blob, name) {
     if (window.TrentonControl?.download) return window.TrentonControl.download(blob, name);
@@ -175,6 +205,22 @@ window.SendPdf = (function () {
     if (src.startsWith("blob:")) { try { blob = await (await fetch(src)).blob(); } catch (_) {} }
     open(kind, recordFor(kind, dialog?.dataset.recordId), blob);
   });
+
+  // Opened from "Abrir en Chrome": wait for the records, then show the same window.
+  (function fromLink() {
+    const m = /^(invoice|hours|job):(.+)$/.exec(new URLSearchParams(location.search).get("enviar") || "");
+    if (!m) return;
+    const kind = m[1], id = m[2];
+    let tries = 0;
+    const timer = setInterval(() => {
+      const record = recordFor(kind, id);
+      if (record || ++tries > 240) {
+        clearInterval(timer);
+        try { history.replaceState(null, "", location.pathname); } catch (_) { /* ignore */ }
+        if (record) open(kind, record);
+      }
+    }, 500);
+  })();
 
   return { open, contacts: CONTACTS };
 })();

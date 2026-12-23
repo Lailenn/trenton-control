@@ -235,3 +235,6 @@ button.sp-person { width: 100%; font: inherit; text-align: left; cursor: pointer
 @keyframes thumbLoad { to { background-position: -200% 0; } }
 html.rp-dark:not(.rp-dark-pause) :is(.df-thumb, .pr-thumb).has-photo { filter: invert(1) hue-rotate(180deg); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 12px rgba(0, 0, 0, .4); }
 .sp-retry { margin-top: 8px; border: 0; cursor: pointer; font: inherit; }
+.sp-chrome { margin: 8px 0 4px; background: #1a73e8 !important; color: #fff !important; }
+.sp-chrome svg { width: 16px; height: 16px; }
+.sp-diag { display: block; margin-top: 8px; color: #8a93a8; font-size: 11px; }
