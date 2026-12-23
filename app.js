@@ -161,6 +161,10 @@
     $("#statTotal").textContent = records.length;
     $("#statWorking").textContent = records.filter((record) => record.stage === "working").length;
     $("#statWaiting").textContent = records.filter((record) => record.stage === "waiting").length;
+    // The workspace chooser shows these numbers before entering.
+    try {
+      if (records.length) localStorage.setItem(`rp.companyStats.${window.CompanyApp?.id?.() || "trenton"}`, JSON.stringify({ invoices: records.length, working: Number($("#statWorking").textContent), waiting: Number($("#statWaiting").textContent) }));
+    } catch (_) { /* ignore */ }
     // Only money actually collected: a paid invoice that still owes something counts what was received.
     $("#statPaid").textContent = money(paid.reduce((sum, record) => sum + Core.collected(record), 0) / 100);
     window.DashStats?.render(records);

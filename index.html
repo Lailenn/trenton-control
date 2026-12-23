@@ -86,6 +86,7 @@
     <link rel="stylesheet" href="stat-cards.css?v=5">
     <link rel="stylesheet" href="dark.css?v=2">
     <link rel="stylesheet" href="boot.css?v=1">
+    <link rel="stylesheet" href="company-gate.css?v=1">
   </head>
   <body>
     <div class="boot-screen" id="bootScreen" aria-live="polite" aria-busy="true">
@@ -186,26 +187,30 @@
           <p class="company-kicker">Espacio de trabajo</p>
           <h2>¿En qué empresa quieres trabajar?</h2>
           <p class="company-lead">Cada empresa tiene su propia información. Sus facturas, horas y documentos se mantienen separados.</p>
-          <div class="company-choice-grid">
-            <button type="button" class="company-choice company-choice-trenton" data-company-choice="trenton">
-              <span class="company-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-8.5"/></svg></span>
-              <span class="company-logo"><img src="assets/arrento-carpentry-clear.png?v=1" alt="Trento Carpentry"></span>
-              <span class="company-info">
-                <strong>Trenton Builders</strong>
-                <em class="company-tag">Tu espacio principal</em>
-                <span class="company-desc">Facturas, horas, cheques y PDFs de Trenton.</span>
+          <div class="cg-list">
+            <button type="button" class="cg-card cg-main" data-company-choice="trenton">
+              <span class="cg-banner" aria-hidden="true"><span class="cg-logo"><img src="assets/arrento-carpentry-clear.png?v=1" alt=""></span></span>
+              <span class="cg-body">
+                <span class="cg-head"><strong>Trenton Builders</strong><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-8.5"/></svg></span></span>
+                <em class="cg-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h12V9.5"/><path d="M10 19v-5h4v5"/></svg>Tu espacio principal</em>
+                <span class="cg-desc">Facturas, horas, cheques y PDFs de Trenton.</span>
+                <span class="cg-stats">
+                  <span class="cg-stat"><b data-cg-stat="invoices">–</b><small><i class="cg-dot is-blue"></i>Invoices</small></span>
+                  <span class="cg-stat"><b data-cg-stat="working">–</b><small><i class="cg-dot is-orange"></i>En trabajo</small></span>
+                  <span class="cg-stat"><b data-cg-stat="waiting">–</b><small><i class="cg-dot is-teal"></i>Esperando cheque</small></span>
+                </span>
+                <span class="cg-cta"><span>Entrar a Trenton</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></span>
               </span>
-              <span class="company-go"><span>Entrar a Trenton</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
             </button>
-            <button type="button" class="company-choice company-choice-otras" data-company-choice="otras">
-              <span class="company-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-8.5"/></svg></span>
-              <span class="company-logo company-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M5.5 20.5V6.5a1.5 1.5 0 0 1 1.5-1.5h6a1.5 1.5 0 0 1 1.5 1.5v14"/><path d="M14.5 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M8.5 8.5h3M8.5 12h3M8.5 15.5h3M16.5 13.5v.01M16.5 16.5v.01"/></svg></span>
-              <span class="company-info">
+            <button type="button" class="cg-card cg-alt" data-company-choice="otras">
+              <span class="cg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5h17"/><path d="M5.5 20.5V6.5a1.5 1.5 0 0 1 1.5-1.5h6a1.5 1.5 0 0 1 1.5 1.5v14"/><path d="M14.5 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M8.5 8.5h3M8.5 12h3M8.5 15.5h3M16.5 13.5v.01M16.5 16.5v.01"/></svg></span>
+              <span class="cg-alt-text">
                 <strong>Clientes y otras empresas</strong>
-                <em class="company-tag">Espacio independiente</em>
-                <span class="company-desc">Trabajos de otros clientes: invoices, horas y PDFs, todo aparte.</span>
+                <em class="cg-tag is-gray">Espacio independiente</em>
               </span>
-              <span class="company-go"><span>Entrar al espacio</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+              <span class="cg-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+              <span class="cg-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-8.5"/></svg></span>
+              <span class="cg-desc">Trabajos de otros clientes: invoices, horas y PDFs, todo aparte.</span>
             </button>
           </div>
         </div>
@@ -1284,7 +1289,7 @@
     <script src="motion-system.js?v=5" defer></script>
     <script src="supabase-client.js?v=auth-lock-1" defer></script>
     <script src="local-cache.js?v=a3-dl-1" defer></script>
-    <script src="company-app.js?v=cg-1" defer></script>
+    <script src="company-app.js?v=cg-2" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
     <script src="vendor/pdf-lib.min.js" defer></script>
     <script src="vendor/jszip.min.js" defer></script>
@@ -1306,7 +1311,7 @@
     <script src="check-viewer.js?v=2" defer></script>
     <script src="balance-ui.js?v=1" defer></script>
     <script src="dash-stats.js?v=2" defer></script>
-    <script src="app.js?v=ai-1" defer></script>
+    <script src="app.js?v=cg-1" defer></script>
     <script src="hero-carousel.js?v=2" defer></script>
     <script src="i18n.js?v=6" defer></script>
     <script src="tools.js?v=1" defer></script>

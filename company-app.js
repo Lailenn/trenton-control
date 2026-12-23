@@ -73,7 +73,17 @@
   function onChange(fn) {
     if (typeof fn === "function") listeners.push(fn);
   }
+  // Numbers on the Trenton card come from the last time its board was open (saved by app.js).
+  function paintChooserStats() {
+    let stats = null;
+    try { stats = JSON.parse(localStorage.getItem("rp.companyStats.trenton") || "null"); } catch (_) { /* ignore */ }
+    document.querySelectorAll("[data-cg-stat]").forEach(el => {
+      const value = stats ? stats[el.dataset.cgStat] : null;
+      el.textContent = Number.isFinite(value) ? String(value) : "–";
+    });
+  }
   function showChooser() {
+    paintChooserStats();
     $("#authConfigPanel")?.classList.add("hidden");
     $("#authLoginPanel")?.classList.add("hidden");
     const gate = $("#companyGate");
@@ -154,5 +164,5 @@
   else bind();
 
   root.setModalOpen = setModalOpen;
-  root.CompanyApp = { id, info, isOtras, toClient, draftKey, choose, clearSession, paint, onChange, setId, hasSessionPick };
+  root.CompanyApp = { id, info, isOtras, toClient, draftKey, choose, clearSession, paint, onChange, setId, hasSessionPick, paintChooserStats };
 })(typeof globalThis !== "undefined" ? globalThis : this);
