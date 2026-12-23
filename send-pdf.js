@@ -110,34 +110,48 @@ window.SendPdf = (function () {
     return kb > 1024 ? `${(kb / 1024).toFixed(1)} MB · listo para enviar` : `${Math.max(1, Math.round(kb))} KB · listo para enviar`;
   }
 
+  // Share targets on Android are picky with names: keep letters, numbers, spaces, dots and dashes.
+  const safeName = name => name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.\- ]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.?pdf$/i, "documento.pdf") || "documento.pdf";
+
   async function send(person) {
     const mine = ctx;
     if (!mine?.blob) return toast("Un momento, preparando el PDF…");
     const name = fileNameOf(mine.kind, mine.record);
-    const file = new File([mine.blob], name, { type: "application/pdf" });
+    const file = new File([mine.blob], safeName(name), { type: "application/pdf" });
     const first = person ? person.name.split(" ")[0] : "";
     const text = caption(first);
-    // Some phone browsers (Samsung Internet, others) can share files but do not say so
-    // through canShare, so the share menu is always tried when it exists.
-    if (navigator.share) {
-      const tries = [{ files: [file], title: name, text }, { files: [file] }];
-      for (const data of tries) {
-        try {
-          await navigator.share(data);
-          box.close();
-          toast("PDF enviado.");
+    const status = box.querySelector(".sp-status");
+    // Only the file goes in the share: with text added, WhatsApp on Android often sends just
+    // the text and drops the PDF. canShare is checked when the browser has it; when it does not
+    // (Samsung Internet), the share menu is tried anyway.
+    const data = { files: [file] };
+    let supported = Boolean(navigator.share);
+    try { if (supported && navigator.canShare) supported = navigator.canShare(data); } catch (_) { supported = false; }
+    if (supported) {
+      try {
+        await navigator.share(data);
+        box.close();
+        toast("PDF listo en WhatsApp.");
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return; // closed the menu on purpose
+        // The browser allows the share menu only right after a tap. If it refused (it can take
+        // a moment to read the file), one more tap opens it: never jump straight to a download.
+        if (error?.name === "NotAllowedError" && !mine.retried) {
+          mine.retried = true;
+          status.classList.add("is-warn");
+          status.innerHTML = `El teléfono pidió confirmar. <button type="button" class="sp-chat sp-retry">${WA} Toca aquí para enviar el PDF</button>`;
+          status.querySelector(".sp-retry").addEventListener("click", () => send(person), { once: true });
           return;
-        } catch (error) {
-          if (error?.name === "AbortError") return; // closed the menu on purpose
         }
+        console.warn("share", error);
       }
     }
     // No way to attach the file from this browser: download it and offer the chat.
     await download(mine.blob, name);
-    const status = box.querySelector(".sp-status");
     status.classList.add("is-warn");
     const chat = person ? `https://wa.me/${digits(person.phone)}?text=${encodeURIComponent(text + " Te adjunto el PDF.")}` : "";
-    status.innerHTML = `Este navegador no deja adjuntar el archivo directo (en Chrome sí). El PDF se descargó: ${chat ? `toca <a class="sp-chat" href="${chat}" target="_blank" rel="noopener">${WA} Abrir chat de ${esc(first)}</a> y adjúntalo con 📎 → Documento → Descargas.` : "adjúntalo con 📎 → Documento → Descargas."}`;
+    status.innerHTML = `Este navegador no deja adjuntar el archivo directo. Para mandarlo en un toque, abre la app en <b>Chrome</b>. El PDF ya se descargó: ${chat ? `toca <a class="sp-chat" href="${chat}" target="_blank" rel="noopener">${WA} Abrir chat de ${esc(first)}</a> y adjúntalo con 📎 → Documento → Descargas.` : "adjúntalo con 📎 → Documento → Descargas."}`;
   }
   async function download(blob, name) {
     if (window.TrentonControl?.download) return window.TrentonControl.download(blob, name);

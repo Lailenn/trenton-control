@@ -234,3 +234,4 @@ button.sp-person { width: 100%; font: inherit; text-align: left; cursor: pointer
 .df-thumb:not(.has-photo):not(.is-empty) { background: linear-gradient(100deg, #eef0f4 40%, #f8f9fb 50%, #eef0f4 60%) 0 0 / 200% 100% !important; animation: thumbLoad 1.2s linear infinite; }
 @keyframes thumbLoad { to { background-position: -200% 0; } }
 html.rp-dark:not(.rp-dark-pause) :is(.df-thumb, .pr-thumb).has-photo { filter: invert(1) hue-rotate(180deg); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 12px rgba(0, 0, 0, .4); }
+.sp-retry { margin-top: 8px; border: 0; cursor: pointer; font: inherit; }
