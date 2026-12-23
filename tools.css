@@ -129,7 +129,7 @@ html.cz-lock, html.cz-lock body { overflow: hidden; }
   .cz-x { position: fixed; top: 12px; right: 12px; z-index: 2; background: rgba(255, 255, 255, .92); }
 }
 html.rp-dark:not(.rp-dark-pause) .cz-modal { filter: invert(1) hue-rotate(180deg); }
-html.rp-dark:not(.rp-dark-pause) .cz-img, html.rp-dark:not(.rp-dark-pause) .cz-thumbs img { filter: invert(1) hue-rotate(180deg); }
+html.rp-dark:not(.rp-dark-pause) .cz-img, html.rp-dark:not(.rp-dark-pause) .cz-thumbs img { filter: none; } /* .cz-modal is already turned back to real colors */
 
 /* Check viewer: the photo always fits whole inside its area, and the details wrap instead of running off. */
 .cz-stage { display: block; }
@@ -142,7 +142,7 @@ html.rp-dark:not(.rp-dark-pause) .cz-img, html.rp-dark:not(.rp-dark-pause) .cz-t
 @media (max-width: 820px) {
   .cz-img { top: 56px; left: 10px; width: calc(100% - 20px); height: calc(100% - 134px); }
 }
-html.rp-dark:not(.rp-dark-pause) .cz-img { filter: invert(1) hue-rotate(180deg) drop-shadow(0 18px 40px rgba(0, 0, 0, .45)); }
+html.rp-dark:not(.rp-dark-pause) .cz-img { filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .45)); }
 
 /* WhatsApp buttons and the "Enviar PDF" window */
 .sp-wa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: #25D366 !important; color: #fff !important; font-weight: 800; box-shadow: 0 6px 16px rgba(37, 211, 102, .28); }
