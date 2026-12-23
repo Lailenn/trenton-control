@@ -1,6 +1,6 @@
 {
-  "name": "Ruben Perla – Control de Facturas",
-  "short_name": "Ruben Perla",
+  "name": "Diperlin",
+  "short_name": "Diperlin",
   "description": "Facturas, horas, reportes y pagos en un solo lugar.",
   "lang": "es",
   "start_url": "./index.html",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f4f7fc",
-  "theme_color": "#007aff",
+  "theme_color": "#f4f7fc",
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -25,6 +25,8 @@
           if (!html.classList.contains("boot-session")) return;
           var bar = document.querySelector(".boot-bar i");
           if (bar) bar.style.transform = "scaleX(1)";
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) setTimeout(function () { tc.content = "#007aff"; }, 380);
           html.classList.add("boot-leaving");
           html.classList.remove("boot-session");
           setTimeout(function () { html.classList.remove("boot-leaving"); }, 560);
@@ -34,10 +36,15 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#007aff" />
+    <script>
+      // While the loading screen shows, the status bar takes its color so the Android launch screen,
+      // the loading screen and the bar read as one; TrentonEndBoot puts the blue back.
+      (function () { var h = document.documentElement; if (h.classList.contains("boot-session")) document.querySelector('meta[name="theme-color"]').content = h.classList.contains("rp-dark") ? "#0e1014" : "#f4f7fc"; })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Ruben Perla" />
+    <meta name="apple-mobile-web-app-title" content="Diperlin" />
     <meta name="color-scheme" content="light only" />
     <meta name="description" content="Tablero, archivo de PDFs, importación y resumen anual de invoices de Ruben Perla." />
     <title>Ruben Perla | Control de invoices</title>

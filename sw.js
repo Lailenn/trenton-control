@@ -4,7 +4,7 @@
    - App files (?v= versioned scripts, styles, images) and the libraries from the CDNs are
      served from the cache and refreshed in the background.
    - Cloud data (Supabase) is never cached here: it always goes to the network. */
-const CACHE = "rp-app-v2";
+const CACHE = "rp-app-v3";
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener("install", event => {
