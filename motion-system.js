@@ -58,7 +58,10 @@ window.RPMotion = (function () {
     if (!document.documentElement.classList.contains("boot-session")) return;
     bootDone++;
     const fill = $(".boot-bar i");
-    if (fill) fill.style.transform = `scaleX(${Math.min(.92, .18 + bootDone * .14)})`;
+    if (!fill) return;
+    const cur = parseFloat((fill.style.transform.match(/scaleX\(([\d.]+)/) || [0, 0])[1]);
+    const next = Math.min(.92, .18 + bootDone * .14);
+    if (next > cur) fill.style.transform = `scaleX(${next})`;
   }
   const realFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {

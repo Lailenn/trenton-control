@@ -7,21 +7,26 @@
       (function () { try { var t = localStorage.getItem("rp.pref.theme") || "auto"; if (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("rp-dark"); } catch (e) {} })();
     </script>
     <script>
-      // A saved session means the cloud check will open the app: show a loading screen instead of
-      // flashing the login. auth-app.js ends it (window.TrentonEndBoot); the timer is a safety net.
+      // Loading screen. The first open of the app (per tab) always shows it for at least 5 s so it can
+      // be read; later reloads show it only while a saved session is confirmed, with no minimum.
+      // auth-app.js ends it (window.TrentonEndBoot); the timer is a safety net.
       (function () {
+        var html = document.documentElement, minMs = 0, start = Date.now();
         try {
+          if (!sessionStorage.getItem("rp.bootShown")) {
+            sessionStorage.setItem("rp.bootShown", "1");
+            html.classList.add("boot-session");
+            minMs = 5000;
+          }
           for (var i = 0; i < localStorage.length; i++) {
             var key = localStorage.key(i);
             if (/^sb-.+-auth-token$/.test(key) && localStorage.getItem(key)) {
-              document.documentElement.classList.add("boot-session");
+              html.classList.add("boot-session");
               break;
             }
           }
         } catch (_) {}
-        // The loading screen fades out over the app instead of disappearing at once.
-        window.TrentonEndBoot = function () {
-          var html = document.documentElement;
+        function finish() {
           if (!html.classList.contains("boot-session")) return;
           var bar = document.querySelector(".boot-bar i");
           if (bar) bar.style.transform = "scaleX(1)";
@@ -30,8 +35,24 @@
           html.classList.add("boot-leaving");
           html.classList.remove("boot-session");
           setTimeout(function () { html.classList.remove("boot-leaving"); }, 560);
+        }
+        // The loading screen fades out over the app instead of disappearing at once.
+        var ending = false;
+        window.TrentonEndBoot = function () {
+          if (ending || !html.classList.contains("boot-session")) return;
+          ending = true;
+          setTimeout(finish, Math.max(0, minMs - (Date.now() - start)));
         };
-        setTimeout(window.TrentonEndBoot, 8000);
+        setTimeout(window.TrentonEndBoot, minMs + 8000);
+        // During the minimum time the bar fills little by little (it never moves backwards).
+        if (minMs) var tick = setInterval(function () {
+          var bar = document.querySelector(".boot-bar i");
+          if (!html.classList.contains("boot-session")) return clearInterval(tick);
+          if (!bar) return;
+          var cur = parseFloat((bar.style.transform.match(/scaleX\(([\d.]+)/) || [0, 0.14])[1]);
+          var want = Math.min(0.95, 0.14 + 0.81 * (Date.now() - start) / minMs);
+          if (want > cur) bar.style.transform = "scaleX(" + want.toFixed(3) + ")";
+        }, 250);
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1260,7 +1281,7 @@
     <datalist id="addressHistory"></datalist>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0" defer></script>
     <script src="config.js?v=maps-1" defer></script>
-    <script src="motion-system.js?v=4" defer></script>
+    <script src="motion-system.js?v=5" defer></script>
     <script src="supabase-client.js?v=auth-lock-1" defer></script>
     <script src="local-cache.js?v=a3-dl-1" defer></script>
     <script src="company-app.js?v=cg-1" defer></script>
